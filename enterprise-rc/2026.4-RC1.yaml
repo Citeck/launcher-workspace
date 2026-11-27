@@ -149,6 +149,27 @@ experimental:
         image:
           repository: harbor.citeck.ru/public/citeck-ocr-sidecar
           tag: 0.5.0
+  liteLLM:
+    title:
+      ru: LLM-шлюз LiteLLM
+      en: LiteLLM gateway
+    description:
+      ru: >-
+        Микросервисы ai и rag обращаются к моделям через LiteLLM: провайдеры, ключи и
+        модели настраиваются в его интерфейсе (ссылка LiteLLM на боковой панели), там же
+        журнал запросов, расход и лимиты. Чат идёт на модель citeck-chat, эмбеддинги — на
+        citeck-embedding. Нужен Launcher 2.20 и новее.
+      en: >-
+        The ai and rag microservices call models through LiteLLM: providers, keys and
+        models are set in its UI (the LiteLLM link in the sidebar), along with the request
+        log, spend and limits. Chat uses the model citeck-chat, embeddings citeck-embedding.
+        Requires Launcher 2.20 or newer.
+    apps:
+      # the gateway: OpenAI-compatible API, admin UI at /ui
+      litellm:
+        image:
+          repository: ghcr.io/berriai/litellm
+          tag: v1.110.4
 dependencies:
   postgres:
     image:

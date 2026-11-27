@@ -97,6 +97,17 @@ secrets:
   - id: seaweedfs-jwt
     generated:
       length: 48
+  # LiteLLM, the LLM gateway of the beta feature liteLLM (Enterprise bundles,
+  # `experimental:` section). GENERATED per namespace and kept for good:
+  # the proxy's master key (ai and rag call it with this key) and the key that
+  # encrypts provider credentials stored in its database (changing it makes them
+  # unreadable).
+  - id: litellm-master-key
+    generated:
+      length: 40
+  - id: litellm-salt-key
+    generated:
+      length: 40
 additionalApps:
   - name: observer-postgres
     type: POSTGRES
@@ -219,6 +230,51 @@ additionalApps:
       timeoutSeconds: 5
     resources:
       limits: {memory: 4g}
+  # LiteLLM, the LLM gateway of the beta feature liteLLM (Enterprise bundles,
+  # `experimental:` section). No image here: the bundle names it, and only for a
+  # stand that switched the feature on. While the gateway runs, ai and rag call
+  # models through it (webapps[ai|rag].companions below); providers, keys and the
+  # models behind the names citeck-chat and citeck-embedding are set in its UI.
+  - name: litellm
+    kind: THIRD_PARTY
+    # Models, keys, request and spend logs live in the stand's own postgres, in
+    # the database litellm (user and password litellm, the platform's convention
+    # for its databases). The launcher creates it on every stand, empty where the
+    # feature is off, so switching the feature does not recreate postgres; and
+    # makes the gateway wait for postgres. Launcher 2.20+.
+    postgresDatabases: [litellm]
+    environments:
+      DATABASE_URL: postgresql://litellm:litellm@${PG_HOST}:${PG_PORT}/litellm
+      LITELLM_MASTER_KEY: sk-${secret:litellm-master-key}
+      LITELLM_SALT_KEY: ${secret:litellm-salt-key}
+      # Models and credentials are managed in the UI and stored in the database.
+      STORE_MODEL_IN_DB: "True"
+      UI_USERNAME: admin
+      UI_PASSWORD: ${ADMIN_PASSWORD}
+      # One worker: shared state (rate limits, budgets) needs no Redis.
+      LITELLM_DISABLE_NO_REDIS_WARNING: "true"
+      # The model price map shipped in the image: no download at start, so a
+      # closed network starts the same way.
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+    # Keep the image's default port and drop provider-unsupported parameters
+    # (e.g. temperature sent for the citeck-chat alias when mapped to reasoning
+    # models such as gpt-5/o1/o3 or other heterogeneous backends).
+    cmd: ["--port", "4000", "--drop_params"]
+    # Desktop mode only, bound to loopback: the API and the UI at /ui.
+    ports: ["14000:4000"]
+    startupConditions:
+      - probe:
+          # 200 once the database is reachable and migrations have run
+          http: {path: /health/readiness, port: 4000}
+          periodSeconds: 10
+          failureThreshold: 30
+          timeoutSeconds: 5
+    livenessProbe:
+      http: {path: /health/liveliness, port: 4000}
+      failureThreshold: 7
+      timeoutSeconds: 5
+    resources:
+      limits: {memory: 1g}
   # Managed local SeaweedFS. Launcher owns mini, /data, volume generations,
   # stable node identity, standard probes, resource defaults and desktop ports.
   # The bundle supplies the image; absent image means no store is generated.
@@ -280,6 +336,20 @@ links:
     category: Apps
     description: "SeaweedFS stores ecos-content files in S3.\nUsername: admin\nPassword: admin"
     dependsOn: [seaweedfs]
+  # The LiteLLM UI: providers, keys, models, request log and spend. Present only
+  # on a stand that switched the beta feature liteLLM on.
+  - name: LiteLLM
+    url: http://127.0.0.1:14000/ui
+    # Launcher 2.20+ ships the icon; an older launcher shows its generic glyph.
+    icon: litellm
+    category: Apps
+    # description is read by every launcher; Launcher 2.20+ shows the reader's
+    # language from descriptions.
+    description: "LiteLLM is the LLM gateway of ai and rag: providers, models, keys and the request log (beta).\nUsername: admin\nPassword: the Citeck admin password of this stand (admin by default)"
+    descriptions:
+      ru: "LiteLLM — LLM-шлюз для ai и rag: провайдеры, модели, ключи и журнал запросов (beta).\nЛогин: admin\nПароль: как у администратора Citeck на этом стенде (по умолчанию admin)"
+      en: "LiteLLM is the LLM gateway of ai and rag: providers, models, keys and the request log (beta).\nUsername: admin\nPassword: the Citeck admin password of this stand (admin by default)"
+    dependsOn: [litellm]
 defaultWebappProps:
   heapSize: "256m"
   memoryLimit: "1g"
@@ -392,11 +462,49 @@ webapps:
     aliases: [ 'EcosProjectTrackerApp' ]
   - id: ai
     aliases: [ 'EcosAiApp' ]
+    # While the beta LLM gateway runs on a stand (feature liteLLM), ai calls every
+    # model through it as an OpenAI-compatible provider. Agents run on the base
+    # model: the models recorded in agent cards are provider paths the gateway
+    # does not know. Map citeck-chat to a real model in the LiteLLM UI (note:
+    # citeck-chat matches the text-only fallback in citeck.ai.model-capabilities
+    # unless overridden for a vision-capable backend).
+    # Requires Launcher 2.20+ (2.18-2.19 ignore postgresDatabases and companions,
+    # so enabling liteLLM there starts the container without its database).
+    companions:
+      litellm:
+        environments:
+          CITECK_AI_DEFAULT_PROVIDER: openai
+          CITECK_AI_BASE_MODEL: citeck-chat
+          CITECK_AI_AGENTS_PINTOBASEMODEL: "true"
+          # DeepSeekThinkingInterceptor binds to spring.ai.deepseek.base-url's
+          # host on the shared RestClient.Builder; with that host set to litellm,
+          # its default light-off mode would inject DeepSeek's "thinking" field
+          # into OpenAI chat completions routed through the gateway.
+          CITECK_AI_DEEPSEEK_THINKING: endpoint-default
+          SPRING_AI_OPENAI_BASEURL: http://litellm:4000
+          SPRING_AI_OPENAI_CHAT_BASEURL: http://litellm:4000
+          SPRING_AI_OPENAI_APIKEY: sk-${secret:litellm-master-key}
+          SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL: citeck-chat
+          # The deepseek provider too, in case an agent card still names it.
+          SPRING_AI_DEEPSEEK_BASEURL: http://litellm:4000
+          SPRING_AI_DEEPSEEK_APIKEY: sk-${secret:litellm-master-key}
+          SPRING_AI_DEEPSEEK_CHAT_OPTIONS_MODEL: citeck-chat
+        dependsOn: [litellm]
   - id: rag
     aliases: [ 'EcosRagApp' ]
     defaultProps:
       heapSize: 512m
       memoryLimit: 1200m
+    # Embeddings through the beta LLM gateway (feature liteLLM). Map citeck-embedding
+    # to a real model in the LiteLLM UI, and set citeck.rag.embedding.dimensions in
+    # rag's application-launcher.yml when that model is not 1536-dimensional.
+    companions:
+      litellm:
+        environments:
+          CITECK_RAG_EMBEDDING_BASEURL: http://litellm:4000
+          CITECK_RAG_EMBEDDING_APIKEY: sk-${secret:litellm-master-key}
+          CITECK_RAG_EMBEDDING_MODEL: citeck-embedding
+        dependsOn: [litellm]
   # The microservice of the beta feature documentScanning; no database of its own.
   - id: ocr
     aliases: [ 'EcosOcrApp' ]
