@@ -33,6 +33,8 @@ namespaceTemplates:
 imageRepos:
   - id: core
     url: nexus.citeck.ru
+  - id: public
+    url: harbor.citeck.ru/public
   - id: enterprise
     url: harbor.citeck.ru/enterprise
     authType: BASIC
