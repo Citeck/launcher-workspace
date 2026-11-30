@@ -33,6 +33,12 @@ namespaceTemplates:
 imageRepos:
   - id: core
     url: nexus.citeck.ru
+  # Public Harbor project, pulled anonymously. Must stay ABOVE `enterprise`:
+  # launchers before 2.15.6 keep the LAST repo of a host, so below it they would
+  # stop asking for the credentials the enterprise images need. From 2.15.6 the
+  # longest matching URL decides.
+  - id: public
+    url: harbor.citeck.ru/public
   - id: enterprise
     url: harbor.citeck.ru/enterprise
     authType: BASIC
