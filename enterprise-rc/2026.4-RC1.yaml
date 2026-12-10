@@ -99,7 +99,7 @@ EcosPowerAttorneysApp:
 EcosProjectTrackerApp:
   image:
     repository: core/ecos-project-tracker
-    tag: 2.12.2
+    tag: 2.13.0-snapshot
 EcosAiApp:
   image:
     repository: enterprise/ai
