@@ -10,7 +10,7 @@ EcosProcessApp:
 EcosModelApp:
   image:
     repository: core/ecos-model
-    tag: 2.44.4
+    tag: 2.44.5
 EcosAppsApp:
   image:
     repository: core/ecos-apps
@@ -92,7 +92,7 @@ EcosProjectTrackerApp: # Citeck WebApp. Not a part of core package
 observer: # citeck-observer: log/OTLP intake, built-in UI, infrastructure monitoring
   image:
     repository: harbor.citeck.ru/public/citeck-observer
-    tag: v1.5.2
+    tag: v1.7.0
 dependencies:
   postgres:
     image:
@@ -110,7 +110,7 @@ dependencies:
   keycloak:
     image:
       repository: keycloak/keycloak
-      tag: 26.8.2
+      tag: 26.8.3
   onlyoffice:
     image:
       repository: onlyoffice/documentserver
@@ -118,12 +118,12 @@ dependencies:
   mailpit:
     image:
       repository: axllent/mailpit
-      tag: v1.34.0
+      tag: v1.35.1
   # Desktop mode only; without this entry the launcher's built-in 9.17 runs.
   pgadmin:
     image:
       repository: dpage/pgadmin4
-      tag: "9.19"
+      tag: "9.20"
   # The observer's own PostgreSQL — separate from the stand's main database.
   observer-postgres:
     image:
