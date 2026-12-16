@@ -13,7 +13,7 @@ EcosProcessApp:
 EcosModelApp:
   image:
     repository: core/ecos-model
-    tag: 2.44.4
+    tag: 2.44.5
 EcosAppsApp:
   image:
     repository: core/ecos-apps
@@ -103,7 +103,7 @@ EcosProjectTrackerApp:
 EcosAiApp:
   image:
     repository: enterprise/ai
-    tag: 2.2.2
+    tag: 2.2.3
 EcosRagApp:
   image:
     repository: enterprise/citeck-rag
@@ -115,7 +115,7 @@ stt-sidecar: # speech-to-text sidecar for the AI assistant
 observer: # citeck-observer: log/OTLP intake, built-in UI, infrastructure monitoring
   image:
     repository: harbor.citeck.ru/public/citeck-observer
-    tag: v1.5.2
+    tag: v1.7.0
 qdrant:
   image:
     repository: qdrant/qdrant
@@ -169,7 +169,7 @@ experimental:
       litellm:
         image:
           repository: ghcr.io/berriai/litellm
-          tag: v1.110.4
+          tag: v1.113.5
 dependencies:
   postgres:
     image:
@@ -186,7 +186,7 @@ dependencies:
   keycloak:
     image:
       repository: keycloak/keycloak
-      tag: 26.8.2
+      tag: 26.8.3
   # A ladder, one rung per minor, each the latest patch of its minor: Qdrant
   # reads storage written by the previous minor only, and 1.17 no longer reads
   # the RocksDB data that 1.16 migrates away from. The launcher (2.13+) walks
@@ -211,11 +211,11 @@ dependencies:
   mailpit:
     image:
       repository: axllent/mailpit
-      tag: v1.34.0
+      tag: v1.35.1
   pgadmin:
     image:
       repository: dpage/pgadmin4
-      tag: "9.19"
+      tag: "9.20"
   # The observer's own PostgreSQL — separate from the stand's main database.
   observer-postgres:
     image:
@@ -226,4 +226,4 @@ dependencies:
   seaweedfs:
     image:
       repository: chrislusf/seaweedfs
-      tag: "4.48"
+      tag: "4.58"
