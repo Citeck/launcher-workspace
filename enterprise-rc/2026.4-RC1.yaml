@@ -111,7 +111,7 @@ EcosRagApp:
 stt-sidecar: # speech-to-text sidecar for the AI assistant
   image:
     repository: harbor.citeck.ru/community/stt-sidecar
-    tag: 1.1.0
+    tag: 1.2.0
 observer: # citeck-observer: log/OTLP intake, built-in UI, infrastructure monitoring
   image:
     repository: harbor.citeck.ru/public/citeck-observer
