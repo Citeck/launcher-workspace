@@ -55,7 +55,7 @@ EcosAppsApp:
 EcosGatewayApp:
   image:
     repository: core/ecos-gateway
-    tag: 3.9.1
+    tag: 3.10.0-snapshot
 EcosUiservApp:
   image:
     repository: core/ecos-uiserv
