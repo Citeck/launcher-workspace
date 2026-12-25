@@ -59,7 +59,7 @@ EcosGatewayApp:
 EcosUiservApp:
   image:
     repository: core/ecos-uiserv
-    tag: 2.41.3
+    tag: 2.42.0-snapshot
 EcosHistoryApp:
   image:
     repository: core/ecos-history
