@@ -64,7 +64,7 @@ EcosHistoryApp:
 EcosNotificationsApp:
   image:
     repository: core/ecos-notifications
-    tag: 2.29.1
+    tag: 2.30.0-snapshot
 EcosIntegrationsApp:
   image:
     repository: core/ecos-integrations
