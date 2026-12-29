@@ -204,6 +204,11 @@ dependencies:
         tag: v1.18.3
       - repository: qdrant/qdrant
         tag: v1.19.2
+      - repository: qdrant/qdrant
+        tag: v1.20.4
+      # The Qdrant client of citeck-rag 1.5.0 needs a server 1.20 or newer.
+      - repository: qdrant/qdrant
+        tag: v1.21.0
   onlyoffice:
     image:
       repository: onlyoffice/documentserver
