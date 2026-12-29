@@ -33,7 +33,7 @@ EcosAppsApp:
     - repository: core/ecos-correspondence
       tag: 1.6.2
     - repository: core/ecos-contracts
-      tag: 1.13.3
+      tag: 1.14.0-snapshot
     - repository: core/ecos-crm
       tag: 2.5.0
     - repository: core/ecos-vacations
