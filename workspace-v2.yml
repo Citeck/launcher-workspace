@@ -277,6 +277,47 @@ additionalApps:
       timeoutSeconds: 5
     resources:
       limits: {memory: 1g}
+  # The local embedding model of the beta feature localEmbedding (Enterprise bundles,
+  # `experimental:` section): citeck-embd-sidecar, llama-server with the weights inside
+  # the image, no network needed. No image here: the bundle names it, the same one for
+  # both containers. This one serves indexing, the next one search: in a single container
+  # a search query waits behind indexing batches. The server has no authentication, so
+  # no port is published, and the probes run inside the container.
+  - name: local-embedding
+    kind: CITECK_ADDITIONAL
+    environments:
+      # Raise on a host with many cores.
+      THREADS: "3"
+    startupConditions:
+      - probe:
+          # Refused while the vectors are checked, 503 while the model loads, then 200
+          exec: {command: [curl, -fsS, --noproxy, "*", "http://127.0.0.1:8080/health"]}
+          periodSeconds: 10
+          failureThreshold: 30
+          timeoutSeconds: 5
+    livenessProbe:
+      exec: {command: [curl, -fsS, --noproxy, "*", "http://127.0.0.1:8080/health"]}
+      failureThreshold: 7
+      timeoutSeconds: 5
+    resources:
+      limits: {memory: 2g}
+  - name: local-embedding-query
+    kind: CITECK_ADDITIONAL
+    environments:
+      THREADS: "1"
+    startupConditions:
+      - probe:
+          # Refused while the vectors are checked, 503 while the model loads, then 200
+          exec: {command: [curl, -fsS, --noproxy, "*", "http://127.0.0.1:8080/health"]}
+          periodSeconds: 10
+          failureThreshold: 30
+          timeoutSeconds: 5
+    livenessProbe:
+      exec: {command: [curl, -fsS, --noproxy, "*", "http://127.0.0.1:8080/health"]}
+      failureThreshold: 7
+      timeoutSeconds: 5
+    resources:
+      limits: {memory: 2g}
   # Managed local SeaweedFS. Launcher owns mini, /data, volume generations,
   # stable node identity, standard probes, resource defaults and desktop ports.
   # The bundle supplies the image; absent image means no store is generated.
@@ -492,6 +533,10 @@ webapps:
           SPRING_AI_DEEPSEEK_APIKEY: sk-${secret:litellm-master-key}
           SPRING_AI_DEEPSEEK_CHAT_OPTIONS_MODEL: citeck-chat
         dependsOn: [litellm]
+      # The score scale of the local embedding model differs from OpenAI's.
+      local-embedding:
+        environments:
+          CITECK_AI_RAG_SEARCH_THRESHOLD: "0.25"
   - id: rag
     aliases: [ 'EcosRagApp' ]
     defaultProps:
@@ -507,6 +552,25 @@ webapps:
           CITECK_RAG_EMBEDDING_APIKEY: sk-${secret:litellm-master-key}
           CITECK_RAG_EMBEDDING_MODEL: citeck-embedding
         dependsOn: [litellm]
+      # The local model (feature localEmbedding). Companions apply in alphabetical order
+      # and the last one wins: with both features on, rag calls the local model directly
+      # and ai stays on LiteLLM. Keep that order when renaming. No dependsOn: rag must
+      # start without the model to report why it is unavailable. Switching the feature
+      # on or off requires a full reindex.
+      local-embedding:
+        environments:
+          CITECK_RAG_EMBEDDING_BASEURL: http://local-embedding:8080
+          CITECK_RAG_EMBEDDING_QUERYBASEURL: http://local-embedding-query:8080
+          CITECK_RAG_EMBEDDING_MODEL: giga-embeddings-480m-0826
+          CITECK_RAG_EMBEDDING_DIMENSIONS: "1024"
+          CITECK_RAG_EMBEDDING_FORMAT: giga
+          CITECK_RAG_EMBEDDING_VERSION: q8_0
+          # Empty on purpose: the provider's key must not reach the container.
+          CITECK_RAG_EMBEDDING_APIKEY: ""
+          # The proxy serves embedding calls only and cannot reach a local address.
+          CITECK_RAG_PROXY_ENABLED: "false"
+          CITECK_RAG_EMBEDDING_PROBEINTERVAL: PT1M
+          CITECK_RAG_SEARCH_DEFAULTTHRESHOLD: "0.25"
   # The microservice of the beta feature documentScanning; no database of its own.
   - id: ocr
     aliases: [ 'EcosOcrApp' ]
