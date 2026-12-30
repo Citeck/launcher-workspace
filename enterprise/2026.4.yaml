@@ -107,7 +107,7 @@ EcosAiApp:
 EcosRagApp:
   image:
     repository: enterprise/citeck-rag
-    tag: 1.5.1
+    tag: 1.6.0
 stt-sidecar: # speech-to-text sidecar for the AI assistant
   image:
     repository: harbor.citeck.ru/community/stt-sidecar
