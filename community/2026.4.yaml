@@ -110,11 +110,11 @@ dependencies:
   keycloak:
     image:
       repository: keycloak/keycloak
-      tag: 26.8.3
+      tag: 26.8.4
   onlyoffice:
     image:
       repository: onlyoffice/documentserver
-      tag: 9.4.0.1
+      tag: 10.0.0.1
   mailpit:
     image:
       repository: axllent/mailpit
